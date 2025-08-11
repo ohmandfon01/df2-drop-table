@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dead Frontier 2 — ตารางการดรอป (Dark UI)</title>
+  <style>
+    :root{
+      --bg: #0b0f14;
+      --card: rgba(20,24,30,0.7);
+      --muted: #9aa5b1;
+      --accent: #2dd4bf; /* mint */
+      --danger: #ff6b6b;
+      --glass: rgba(255,255,255,0.04);
+      --table-header: rgba(255,255,255,0.06);
+      --row-hover: rgba(255,255,255,0.02);
+      --radius: 12px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:var(--bg);color:#e6eef2}
+    /* background placeholder: user can set --bg-image on body inline or via JS */
+    body[data-bg='true']{
+      background-image: var(--bg-image);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+    }
+
+    .wrap{max-width:1100px;margin:36px auto;padding:28px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));border-radius:16px;box-shadow:0 8px 30px rgba(2,6,23,0.7);backdrop-filter: blur(6px);} 
+    header{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+    .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#0f1720,#071018);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,0.6)}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .controls{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+    .controls input[type=text]{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:10px;color:inherit}
+    .controls label{font-size:13px;color:var(--muted)}
+
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+    thead th{position:sticky;top:0;padding:12px 10px;text-align:left;background:var(--table-header);backdrop-filter: blur(4px);z-index:2;font-weight:600}
+    tbody tr{border-top:1px solid rgba(255,255,255,0.02)}
+    td{padding:12px 10px;vertical-align:middle}
+    tbody tr:hover{background:var(--row-hover)}
+
+    .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 8px;border-radius:999px;font-weight:600;font-size:12px}
+    .yes{background:linear-gradient(90deg, rgba(45,212,191,0.12), rgba(45,212,191,0.06));color:var(--accent);border:1px solid rgba(45,212,191,0.06)}
+    .no{opacity:0.35}
+    .lvl{font-weight:700;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.02);display:inline-block}
+
+    .small{font-size:12px;color:var(--muted)}
+
+    /* filters */
+    .filters{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:10px;color:var(--muted);cursor:pointer}
+    .btn.active{border-color:var(--accent);color:var(--accent);box-shadow:0 6px 18px rgba(45,212,191,0.06)}
+
+    footer{margin-top:12px;color:var(--muted);font-size:13px}
+
+    @media (max-width:880px){.wrap{padding:18px}.logo{display:none}thead th:nth-child(6),td:nth-child(6){display:none}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">DF2</div>
+      <div>
+        <h1>Dead Frontier 2 — ตารางการดรอป (เลเวลแนะนำ: 10–20)</h1>
+        <p class="lead">ตารางแสดงอาคารและชนิดไอเท็มที่มักจะดรอป — คุณสามารถเปลี่ยนพื้นหลังโดยใส่รูปของคุณเอง</p>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="filters">
+        <button class="btn active" data-filter="all">ทั้งหมด</button>
+        <button class="btn" data-filter="ammo">กระสุน</button>
+        <button class="btn" data-filter="meds">ยา</button>
+        <button class="btn" data-filter="food">อาหาร</button>
+        <button class="btn" data-filter="weapons">อาวุธ</button>
+        <button class="btn" data-filter="outfits">ชุด</button>
+        <button class="btn" data-filter="craft">ของคราฟ</button>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <label class="small">ค้นหา</label>
+        <input id="q" type="text" placeholder="ค้นหาชื่ออาคาร / ไอเท็ม..." />
+        <label class="small">เลเวล</label>
+        <input id="level" type="text" placeholder="e.g. 12" style="width:64px" />
+        <button class="btn" id="bgToggle">เปิดพื้นหลัง</button>
+      </div>
+    </div>
+
+    <table id="dropsTable">
+      <thead>
+        <tr>
+          <th>อาคาร / ตึก</th>
+          <th>ยา (Meds)</th>
+          <th>กระสุน (Ammo)</th>
+          <th>อาหาร (Food)</th>
+          <th>อาวุธ (Weapons)</th>
+          <th>ชุด (Outfits)</th>
+          <th>ของคราฟ (Crafting)</th>
+          <th>ช่วงเลเวล / เวลา</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Example rows: update as needed -->
+        <tr data-tags="ammo weapons" data-levels="10-20">
+          <td><strong>Police Department</strong><div class="small">สถานีตำรวจ — good for ammo/occasionally weapons</div></td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">9mm, .32, 12GA</span></td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">Handgun / Melee</span></td>
+          <td class="small no">-</td>
+          <td><span class="small">Occasional parts (metal scraps)</span></td>
+          <td class="lvl">Lv10–15 · Day/Night</td>
+        </tr>
+
+        <tr data-tags="meds" data-levels="8-16">
+          <td><strong>Hospital</strong><div class="small">โรงพยาบาล — ยา / bandages เยอะ</div></td>
+          <td><span class="chip yes">Bandages, Medkits</span></td>
+          <td class="small no">บางครั้ง</td>
+          <td class="small no">-</td>
+          <td class="small no">-</td>
+          <td class="small no">-</td>
+          <td><span class="small">Medical parts, electronics (craft)</span></td>
+          <td class="lvl">Lv8–16 · Day</td>
+        </tr>
+
+        <tr data-tags="food" data-levels="1-20">
+          <td><strong>Supermarket / Grocery</strong><div class="small">ซูเปอร์มาร์เก็ต — อาหาร, เอนทรี่ consumables</div></td>
+          <td class="small no">-</td>
+          <td class="small no">เล็กน้อย</td>
+          <td><span class="chip yes">Canned Food, Water</span></td>
+          <td class="small no">-</td>
+          <td class="small no">-</td>
+          <td><span class="small">Food wrappers (craft low-tier)</span></td>
+          <td class="lvl">Lv1–20 · Day</td>
+        </tr>
+
+        <tr data-tags="weapons ammo" data-levels="12-20">
+          <td><strong>Gun Shop / Armory</strong><div class="small">ร้านอาวุธหรือคลัง — โอกาสได้อาวุธสูงขึ้น</div></td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">Various calibers</span></td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">Ranged & Melee</span></td>
+          <td class="small no">-</td>
+          <td><span class="small">Weapon parts, springs</span></td>
+          <td class="lvl">Lv12–18 · Night</td>
+        </tr>
+
+        <tr data-tags="outfits craft" data-levels="10-20">
+          <td><strong>Clothing Store</strong><div class="small">ร้านเสื้อผ้า — ชุด, ปลอกแขน</div></td>
+          <td class="small no">-</td>
+          <td class="small no">-</td>
+          <td class="small no">-</td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">Armor pieces / Clothing</span></td>
+          <td><span class="small">Fabric, buttons (craft)</span></td>
+          <td class="lvl">Lv10–16 · Day</td>
+        </tr>
+
+        <tr data-tags="craft weapons" data-levels="14-22">
+          <td><strong>Workshop / Factory</strong><div class="small">เวิร์กช็อป — ของคราฟ, ชิ้นส่วนอาวุธ</div></td>
+          <td class="small no">-</td>
+          <td class="small no">บางครั้ง</td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">Weapon Parts / Blueprints</span></td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">Metal, Gears, Circuits</span></td>
+          <td class="lvl">Lv14–22 · Day/Night</td>
+        </tr>
+
+        <tr data-tags="craft" data-levels="6-16">
+          <td><strong>Warehouse / Storage</strong><div class="small">โกดัง — ของคราฟทั่วไป, กล่องเก่า</div></td>
+          <td class="small no">-</td>
+          <td class="small no">เล็กน้อย</td>
+          <td class="small no">-</td>
+          <td class="small no">-</td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">Scraps, Cloth, Metal</span></td>
+          <td class="lvl">Lv6–16 · Day</td>
+        </tr>
+
+        <tr data-tags="weapons ammo meds" data-levels="16-30">
+          <td><strong>Military Base / Checkpoint</strong><div class="small">ฐานทหาร — กระสุนหนัก, อุปกรณ์ทหาร</div></td>
+          <td><span class="chip yes">Medkits (occasionally)</span></td>
+          <td><span class="chip yes">7.62mm, High caliber</span></td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">Military weapons</span></td>
+          <td class="small no">-</td>
+          <td><span class="small">Heavy parts, electronics</span></td>
+          <td class="lvl">Lv16–30 · Night</td>
+        </tr>
+
+        <tr data-tags="food meds" data-levels="1-10">
+          <td><strong>Residential House</strong><div class="small">บ้านพัก — อาหารง่าย ๆ และยาพื้นฐาน</div></td>
+          <td><span class="chip yes">Bandages</span></td>
+          <td class="small no">-</td>
+          <td><span class="chip yes">Canned Food</span></td>
+          <td class="small no">-</td>
+          <td class="small no">-</td>
+          <td><span class="small">Cloth scraps</span></td>
+          <td class="lvl">Lv1–10 · Day</td>
+        </tr>
+
+      </tbody>
+    </table>
+
+    <footer>
+      ข้อมูลเป็นแนวทางทั่วไป: โอกาสดรอปและเวลาขึ้นกับแมพ/เซิร์ฟเวอร์และการตั้งค่าเกมจริง — ปรับแก้ตารางตามที่คุณพบเจอแล้วส่งให้ผมอัพเดตได้เลย
+    </footer>
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll('.btn');
+    const tbody = document.querySelector('#dropsTable tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    const q = document.getElementById('q');
+    const levelInput = document.getElementById('level');
+    const bgToggle = document.getElementById('bgToggle');
+
+    function applyFilter(tag){
+      buttons.forEach(b=>b.classList.toggle('active', b.dataset.filter===tag));
+      rows.forEach(r=>{
+        if(tag==='all') r.style.display='';
+        else {
+          const tags = r.dataset.tags || '';
+          r.style.display = tags.includes(tag) ? '' : 'none';
+        }
+      });
+    }
+
+    buttons.forEach(b=>{
+      b.addEventListener('click', ()=> applyFilter(b.dataset.filter));
+    });
+
+    q.addEventListener('input', ()=>{
+      const term = q.value.toLowerCase();
+      rows.forEach(r=>{
+        const text = r.innerText.toLowerCase();
+        r.style.display = text.includes(term) ? '' : 'none';
+      });
+    });
+
+    levelInput.addEventListener('input', ()=>{
+      const v = levelInput.value.trim();
+      if(!v){ rows.forEach(r=>r.style.display=''); return }
+      const lv = parseInt(v,10);
+      if(isNaN(lv)) return;
+      rows.forEach(r=>{
+        const range = r.dataset.levels || '';
+        if(!range){ r.style.display='none'; return }
+        // parse simple ranges like "10-15" or single numbers
+        const ok = range.split(',').some(part => {
+          if(part.includes('-')){
+            const [a,b] = part.split('-').map(x=>parseInt(x,10));
+            return lv>=a && lv<=b;
+          } else {
+            return lv===parseInt(part,10);
+          }
+        });
+        r.style.display = ok ? '' : 'none';
+      });
+    });
+
+    // background toggle: user can set CSS variable --bg-image on body to an url() string
+    bgToggle.addEventListener('click', ()=>{
+      const has = document.body.dataset.bg === 'true';
+      if(!has){
+        const url = prompt('วาง URL ของรูปพื้นหลังที่ต้องการใช้ (หรือพิมพ์ local path):');
+        if(!url) return;
+        document.body.style.setProperty('--bg-image', `url(${url})`);
+        document.body.dataset.bg = 'true';
+        bgToggle.classList.add('active');
+        bgToggle.textContent = 'ปิดพื้นหลัง';
+      } else {
+        document.body.dataset.bg = 'false';
+        document.body.style.removeProperty('--bg-image');
+        bgToggle.classList.remove('active');
+        bgToggle.textContent = 'เปิดพื้นหลัง';
+      }
+    });
+
+    // small UX: highlight table rows when clicking
+    rows.forEach(r=> r.addEventListener('click', ()=>{
+      rows.forEach(x=>x.style.outline='');
+      r.style.outline = '2px solid rgba(45,212,191,0.12)';
+    }));
+
+    // initial filter = all
+    applyFilter('all');
+  </script>
+</body>
+</html>
